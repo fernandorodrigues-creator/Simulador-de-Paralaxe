@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulador de Paralaxe Estelar</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#1c2233;--mut:#5b6478;--bd:#d9deea;--ac:#2f5bd8;--warn:#fff4d6;--warnb:#e0b43c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1320;--card:#181e32;--tx:#e8ecf8;--mut:#9aa4bf;--bd:#2c3555;--ac:#7fa2ff;--warn:#3a3112;--warnb:#a98a22}}
+:root[data-theme="dark"]{--bg:#0f1320;--card:#181e32;--tx:#e8ecf8;--mut:#9aa4bf;--bd:#2c3555;--ac:#7fa2ff;--warn:#3a3112;--warnb:#a98a22}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.7rem;margin:.2em 0}h2{font-size:1.25rem;margin:1.6em 0 .5em}h3{font-size:1.05rem;margin:1em 0 .3em}
+.sub{color:var(--mut);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin:12px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}}
+svg{width:100%;height:auto;display:block;background:#05081a;border-radius:8px}
+.lab{font-size:.85rem;color:var(--mut);margin:0 0 6px}
+.ctl{display:grid;gap:12px}
+.row{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+input[type=range]{width:100%;accent-color:var(--ac)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer}
+button.sec{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.out div{border:1px solid var(--bd);border-radius:8px;padding:8px 10px}
+.out span{display:block;font-size:.8rem;color:var(--mut)}.out b{font-size:1.15rem;font-variant-numeric:tabular-nums}
+code{background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:1px 6px}
+.f{font-size:1.1rem;text-align:center;padding:8px}
+.warn{background:var(--warn);border:1px solid var(--warnb);border-radius:10px;padding:12px}
+details{border:1px solid var(--bd);border-radius:8px;padding:8px 12px;margin:8px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600}
+ul{padding-left:20px}
+</style>
+</head>
+<body>
+<main>
+<h1>🔭 Simulador de Paralaxe Estelar</h1>
+<p class="sub">Descubra como os astrônomos medem a distância das estrelas usando a órbita da Terra como “régua”.</p>
+
+<div class="card">
+<h3>Como usar</h3>
+<ol>
+<li><b>Escolha a distância real</b> da estrela (de 1 a 20 parsecs).</li>
+<li><b>Avance o tempo</b> arrastando o controle, usando o botão “Órbita automática” ou “Saltar 6 meses”.</li>
+<li><b>Observe o telescópio:</b> a estrela-alvo (amarela) balança em relação às estrelas de fundo, que ficam fixas. Compare os resultados no painel de medidas.</li>
+</ol>
+</div>
+
+<div class="grid">
+<div class="card"><p class="lab">Vista de cima do Sistema Solar (fora de escala)</p>
+<svg id="top" viewBox="0 0 400 360" role="img" aria-label="Vista superior da órbita da Terra e da estrela-alvo"></svg></div>
+<div class="card"><p class="lab">Vista do telescópio (escala em segundos de arco)</p>
+<svg id="tel" viewBox="0 0 400 360" role="img" aria-label="Campo de visão do telescópio"></svg></div>
+</div>
+
+<div class="card"><p class="lab">O triângulo do parsec (desenho exagerado: o ângulo real é minúsculo)</p>
+<svg id="tri" viewBox="0 0 800 260" role="img" aria-label="Triângulo retângulo formado por Sol, Terra e estrela"></svg>
+<div class="out" id="conv" style="margin-top:10px"></div>
+<p class="lab" style="margin-top:10px">O cateto vertical é a distância Terra–Sol (1 UA) e o horizontal é a distância Sol–estrela (d). O ângulo p, no vértice da estrela, é a paralaxe. Quando a estrela está a 1 pc, p vale exatamente 1″, e isso equivale a 1 pc ≈ 206.265 UA ≈ 3,26 anos-luz.</p></div>
+
+<div class="card ctl">
+<div><div class="row"><label for="d">Distância real da estrela (d)</label><span id="dv"></span></div>
+<input id="d" type="range" min="1" max="20" step="0.1" value="2"></div>
+<div><div class="row"><label for="t">Momento da observação</label><span id="tv"></span></div>
+<input id="t" type="range" min="0" max="12" step="0.01" value="0"></div>
+<div class="btns">
+<button id="auto">▶ Órbita automática</button>
+<button id="jump" class="sec">Saltar 6 meses</button>
+<button id="rst" class="sec">Reiniciar</button>
+</div>
+</div>
+
+<div class="card">
+<h3>Painel de medidas</h3>
+<div class="out">
+<div><span>Posição da Terra na órbita</span><b id="o1"></b></div>
+<div><span>Deslocamento aparente desde o mês 0</span><b id="o2"></b></div>
+<div><span>Deslocamento máximo possível (2p)</span><b id="o3"></b></div>
+<div><span>Paralaxe (p = deslocamento ÷ 2)</span><b id="o4"></b></div>
+<div><span>Distância calculada (1/p)</span><b id="o5"></b></div>
+<div><span>Distância em anos-luz</span><b id="o6"></b></div>
+</div>
+<p class="lab" style="margin-top:10px">Dica: o valor de p e da distância só é confiável quando a Terra está exatamente a 6 meses da posição inicial.</p>
+</div>
+
+<div class="card"><b>🎯 Desafio:</b> coloque a estrela a exatamente 2,0 pc e clique em “Saltar 6 meses”. Qual é o deslocamento total, em segundos de arco? Como ele se relaciona com a paralaxe verdadeira?</div>
+
+<h2>A física por trás</h2>
+<div class="card f"><code>d = 1 / p</code> &nbsp; (d em parsecs, p em segundos de arco)</div>
+<p>A distância em parsecs é o inverso do ângulo de paralaxe em segundos de arco. É a “régua” mais básica e confiável da astronomia.</p>
+<div class="card f"><code>Deslocamento total em 6 meses = 2p</code></div>
+<p>Em 6 meses a Terra vai de um lado da órbita ao lado oposto, uma linha de base de 2 UA. Por isso, o balanço total observado é o dobro da paralaxe padrão.</p>
+<div class="card f"><code>d (anos-luz) = d (pc) × 3,26</code></div>
+
+<h2>Conceitos fundamentais</h2>
+<h3>Paralaxe</h3>
+<p>Estique o braço, levante o dedo e olhe para ele alternando o olho aberto. O dedo “pula” em relação à parede ao fundo. É isso que a paralaxe faz. Os astrônomos usam dois pontos da órbita da Terra como se fossem “dois olhos”.</p>
+<h3>Parsec (pc)</h3>
+<p>O nome vem de “paralaxe de um segundo de arco”. É a distância em que uma estrela teria paralaxe de exatamente 1″ quando observada da órbita da Terra. Equivale a cerca de 3,26 anos-luz (aproximadamente 3,09 × 10¹³ km).</p>
+<h3>Segundo de arco (″)</h3>
+<p>1 grau tem 60 minutos de arco e cada minuto de arco tem 60 segundos de arco. Logo, 1″ é 1/3600 de grau, o tamanho aparente de um fio de cabelo visto a cerca de 20 metros.</p>
+
+<h2>Estrelas próximas × distantes</h2>
+<div class="grid">
+<div class="card"><h3>Próximas (d ≈ 1 pc)</h3><ul><li>Paralaxe grande</li><li>Deslocamento bem visível em 6 meses</li><li>Mais fáceis e precisas de medir</li><li>Ex.: Próxima Centauri, Alfa Centauri A e B</li></ul></div>
+<div class="card"><h3>Distantes (d &gt; 100 pc)</h3><ul><li>Paralaxe minúscula</li><li>Deslocamento quase imperceptível</li><li>Exigem telescópios espaciais como o Gaia</li><li>Ex.: Rigel, Betelgeuse</li></ul></div>
+</div>
+
+<div class="warn"><b>⚠️ Armadilha de prova: diâmetro × raio.</b> Se o enunciado fornece o deslocamento <i>total</i> medido em 6 meses, você deve <b>dividir por 2</b> antes de usar d = 1/p. Usar o deslocamento total direto na fórmula dá uma distância pela metade do valor correto.</div>
+
+<h2>Teste seus conhecimentos</h2>
+<details><summary>1) Uma estrela tem paralaxe de 0,5″. Qual é a sua distância?</summary><p><b>2,0 pc.</b> d = 1/0,5 = 2. Em anos-luz, cerca de 6,5 a.l.</p></details>
+<details><summary>2) Por que esperar exatamente 6 meses entre as duas observações?</summary><p><b>Para obter a maior linha de base possível.</b> A Terra leva 12 meses para completar a órbita. Após 6 meses ela está no lado oposto do Sol, e a linha de base é de 2 UA, o que dá o maior ângulo, mais fácil de medir.</p></details>
+<details><summary>3) O que acontece com a paralaxe quando a estrela fica mais distante?</summary><p><b>Ela diminui.</b> Distância e paralaxe são inversamente proporcionais, então fica mais difícil detectar o deslocamento.</p></details>
+<details><summary>4) Um astrônomo mede um deslocamento total de 0,40″ em 6 meses. Qual é a distância?</summary><p><b>5 pc.</b> p = 0,40/2 = 0,20″ e d = 1/0,20 = 5 pc (≈ 16,3 anos-luz).</p></details>
+
+<h2>Perguntas frequentes</h2>
+<details><summary>Qual a diferença entre ano-luz e parsec?</summary><p>O ano-luz é a distância que a luz percorre em um ano (cerca de 9,46 trilhões de km). O parsec é uma unidade geométrica definida pela paralaxe e vale cerca de 3,26 anos-luz. Os astrônomos o preferem porque ele se liga diretamente ao ângulo medido.</p></details>
+<details><summary>Dá para medir a paralaxe de todas as estrelas da galáxia?</summary><p>Não. Do solo, a atmosfera limita medidas confiáveis a cerca de 100 pc. Telescópios espaciais como o Gaia ampliaram o alcance para milhares de parsecs, mas as estrelas do outro lado da galáxia ainda têm ângulos pequenos demais.</p></details>
+<details><summary>Qual é a estrela mais próxima e qual a sua paralaxe?</summary><p>Fora o Sol, Próxima Centauri, com paralaxe de cerca de 0,768″, ou seja, aproximadamente 1,30 pc (4,24 anos-luz).</p></details>
+<details><summary>Por que as estrelas de fundo não se deslocam?</summary><p>Na verdade se deslocam um pouquinho, mas estão tão distantes que a paralaxe delas é praticamente zero para nossos instrumentos. Elas funcionam como um pano de fundo fixo.</p></details>
+<details><summary>Por que usar a Unidade Astronômica (UA) como linha de base?</summary><p>1 UA é a distância média Terra–Sol (≈ 150 milhões de km). Com ela, a geometria fica um triângulo retângulo simples, e a aproximação de ângulos pequenos (sen θ ≈ tg θ ≈ θ) leva direto a d = 1/p.</p></details>
+<details><summary>O que é movimento próprio?</summary><p>É o deslocamento real da estrela pelo espaço ao longo de décadas. Ele precisa ser separado do balanço anual causado pela paralaxe.</p></details>
+
+<h2>Sobre este simulador</h2>
+<p class="lab">Modelo simplificado: a estrela está no plano da órbita da Terra, na direção perpendicular à linha de visada inicial, e o deslocamento aparente é p·cos θ, onde θ é a posição da Terra na órbita. A vista de cima não está em escala (o ângulo é exagerado para fins didáticos). No telescópio, o deslocamento está na escala real de segundos de arco.</p>
+</main>
+
+<script>
+(function(){
+var NS="http://www.w3.org/2000/svg",$=function(i){return document.getElementById(i)};
+var top=$("top"),tel=$("tel"),SC=170; // px por segundo de arco
+function el(p,n,a,x){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(x)e.textContent=x;p.appendChild(e);return e}
+var f=function(v,n){return v.toFixed(n).replace(".",",")};
+var months=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+
+// --- vista de cima
+var SX=200,SY=290,R=55;
+el(top,"circle",{cx:SX,cy:SY,r:R,fill:"none",stroke:"#4a5a8a","stroke-dasharray":"4 4"});
+var l1=el(top,"line",{stroke:"#7c8bb5","stroke-width":1}),l0=el(top,"line",{stroke:"#7c8bb5","stroke-width":1,"stroke-dasharray":"3 3"});
+var lE=el(top,"line",{stroke:"#ffd54a","stroke-width":1.5});
+el(top,"circle",{cx:SX,cy:SY,r:12,fill:"#ffb300"});
+el(top,"text",{x:SX+16,y:SY+4,fill:"#ffd88a","font-size":12},"Sol");
+var g0=el(top,"circle",{r:5,fill:"none",stroke:"#7fa2ff","stroke-dasharray":"2 2"});
+var g6=el(top,"circle",{r:5,fill:"none",stroke:"#7fa2ff","stroke-dasharray":"2 2"});
+var earth=el(top,"circle",{r:7,fill:"#3d8bff",stroke:"#fff","stroke-width":1});
+var et=el(top,"text",{fill:"#9db8ff","font-size":12},"Terra");
+var star=el(top,"circle",{cx:SX,r:7,fill:"#ffd54a"});
+var st=el(top,"text",{x:SX+12,fill:"#ffd54a","font-size":12},"Estrela-alvo");
+el(top,"text",{x:8,y:20,fill:"#8c97b8","font-size":11},"↑ direção da estrela");
+
+// --- telescópio
+el(tel,"rect",{x:0,y:0,width:400,height:360,fill:"#05081a"});
+var seed=7;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+for(var i=0;i<70;i++)el(tel,"circle",{cx:rnd()*400,cy:rnd()*360,r:.6+rnd()*1.3,fill:"#c9d4ff",opacity:.35+rnd()*.55});
+// régua
+var CX=200,CY=190;
+el(tel,"line",{x1:CX-SC*1.1,x2:CX+SC*1.1,y1:CY+60,y2:CY+60,stroke:"#4a5a8a"});
+[-1,-.5,0,.5,1].forEach(function(v){el(tel,"line",{x1:CX+v*SC,x2:CX+v*SC,y1:CY+55,y2:CY+65,stroke:"#7c8bb5"});el(tel,"text",{x:CX+v*SC,y:CY+80,"text-anchor":"middle",fill:"#8c97b8","font-size":11},f(v,1)+"″")});
+el(tel,"line",{x1:CX,x2:CX,y1:CY-70,y2:CY+40,stroke:"#2c3a66","stroke-dasharray":"3 4"});
+var tr=el(tel,"line",{y1:CY,y2:CY,stroke:"#ffd54a",opacity:.45,"stroke-width":2});
+var m0=el(tel,"circle",{cy:CY,r:8,fill:"none",stroke:"#7fa2ff","stroke-dasharray":"3 3"});
+var m6=el(tel,"circle",{cy:CY,r:8,fill:"none",stroke:"#7fa2ff","stroke-dasharray":"3 3"});
+var ts=el(tel,"circle",{cy:CY,r:6,fill:"#ffd54a"});
+el(tel,"text",{x:8,y:20,fill:"#8c97b8","font-size":11},"Círculos tracejados: mês 0 e mês 6");
+
+// --- triângulo do parsec
+var TV=$("tri"),TX=80,TB=200,TH=90;
+el(TV,"rect",{x:0,y:0,width:800,height:260,fill:"#05081a"});
+var hyp=el(TV,"line",{x1:TX,y1:TB-TH,y2:TB,stroke:"#ffd54a","stroke-width":1.5,"stroke-dasharray":"5 4"});
+var base=el(TV,"line",{x1:TX,y1:TB,y2:TB,stroke:"#7c8bb5","stroke-width":2});
+el(TV,"line",{x1:TX,y1:TB-TH,x2:TX,y2:TB,stroke:"#3d8bff","stroke-width":3});
+el(TV,"rect",{x:TX,y:TB-12,width:12,height:12,fill:"none",stroke:"#8c97b8"});
+el(TV,"circle",{cx:TX,cy:TB,r:11,fill:"#ffb300"});
+el(TV,"text",{x:TX-14,y:TB+30,fill:"#ffd88a","font-size":13},"Sol");
+el(TV,"circle",{cx:TX,cy:TB-TH,r:7,fill:"#3d8bff",stroke:"#fff"});
+el(TV,"text",{x:TX+14,y:TB-TH-6,fill:"#9db8ff","font-size":13},"Terra");
+el(TV,"text",{x:TX+10,y:TB-TH/2+4,fill:"#9db8ff","font-size":13},"1 UA");
+var gst=el(TV,"circle",{cy:TB,r:7,fill:"#ffd54a"});
+var gstt=el(TV,"text",{y:TB+30,fill:"#ffd54a","font-size":13},"Estrela");
+var garc=el(TV,"path",{fill:"none",stroke:"#ff8a65","stroke-width":2});
+var gp=el(TV,"text",{y:TB-14,fill:"#ff8a65","font-size":14,"font-weight":600});
+var gd=el(TV,"text",{y:TB+52,"text-anchor":"middle",fill:"#c9d4ff","font-size":14});
+var gh=el(TV,"text",{x:400,y:24,"text-anchor":"middle",fill:"#ffd54a","font-size":15,"font-weight":600});
+function tri(d,p){
+ var L=100+d*24,sx=TX+L,a=Math.atan2(TH,L);
+ hyp.setAttribute("x2",sx);base.setAttribute("x2",sx);
+ gst.setAttribute("cx",sx);gstt.setAttribute("x",sx-24);
+ garc.setAttribute("d","M "+(sx-44)+" "+TB+" A 44 44 0 0 1 "+(sx-44*Math.cos(a))+" "+(TB-44*Math.sin(a)));
+ gp.setAttribute("x",sx+14);gp.textContent="p = "+f(p,3)+"″";
+ gd.setAttribute("x",TX+L/2);gd.textContent="d = "+f(d,1)+" pc";
+ gh.textContent=Math.abs(d-1)<0.05?"d = 1 pc ⇒ p = 1″: esta é a definição de parsec!":"";
+ var km=d*3.0857e13,ex=Math.floor(Math.log10(km)),mn=km/Math.pow(10,ex);
+ var it=[["Em parsecs",f(d,1)+" pc"],["Em unidades astronômicas",(d*206265).toLocaleString("pt-BR",{maximumFractionDigits:0})+" UA"],["Em anos-luz",f(d*3.2616,2)+" a.l."],["Em quilômetros",f(mn,2)+" × 10<sup>"+ex+"</sup> km"]];
+ $("conv").innerHTML=it.map(function(x){return "<div><span>"+x[0]+"</span><b>"+x[1]+"</b></div>"}).join("");
+}
+var running=false,last=0;
+function update(){
+ var d=+$("d").value,t=+$("t").value,th=2*Math.PI*t/12,p=1/d;
+ $("dv").textContent=f(d,1)+" pc";
+ var mi=Math.floor(t%12),frac=t-Math.floor(t);
+ $("tv").textContent=f(t,2)+" meses";
+ // topo
+ var ex=SX+R*Math.cos(th),ey=SY-R*Math.sin(th),sy=SY-(80+d*9.5);
+ earth.setAttribute("cx",ex);earth.setAttribute("cy",ey);et.setAttribute("x",ex+10);et.setAttribute("y",ey+16);
+ star.setAttribute("cy",sy);st.setAttribute("y",sy+4);
+ [[l1,ex,ey],[l0,SX,SY]].forEach(function(a){a[0].setAttribute("x1",a[1]);a[0].setAttribute("y1",a[2]);a[0].setAttribute("x2",SX);a[0].setAttribute("y2",sy)});
+ lE.setAttribute("x1",ex);lE.setAttribute("y1",ey);lE.setAttribute("x2",SX);lE.setAttribute("y2",sy);
+ l1.setAttribute("opacity",0);
+ g0.setAttribute("cx",SX+R);g0.setAttribute("cy",SY);g6.setAttribute("cx",SX-R);g6.setAttribute("cy",SY);
+ // telescópio
+ var sx=CX-p*Math.cos(th)*SC,x0=CX-p*SC,x6=CX+p*SC;
+ ts.setAttribute("cx",sx);m0.setAttribute("cx",x0);m6.setAttribute("cx",x6);
+ tr.setAttribute("x1",x0);tr.setAttribute("x2",x6);
+ tri(d,p);
+ // medidas
+ var disp=p*(1-Math.cos(th)),six=Math.abs(t-6)<0.05;
+ $("o1").textContent="mês "+f(t,2)+" ("+(t>=12?"dez":months[mi])+")";
+ $("o2").textContent=f(disp,3)+"″";
+ $("o3").textContent=f(2*p,3)+"″";
+ $("o4").textContent=six?f(disp/2,3)+"″":"— (aguarde 6 meses)";
+ $("o5").textContent=six?f(2/disp,2)+" pc":"—";
+ $("o6").textContent=six?f(2/disp*3.2616,2)+" a.l.":"—";
+}
+function tick(ts_){
+ if(!running)return;
+ if(last){var t=+$("t").value+(ts_-last)/1000*1.2;if(t>12)t-=12;$("t").value=t;update()}
+ last=ts_;requestAnimationFrame(tick)
+}
+$("d").oninput=update;$("t").oninput=update;
+$("auto").onclick=function(){running=!running;last=0;this.textContent=running?"⏸ Pausar":"▶ Órbita automática";if(running)requestAnimationFrame(tick)};
+$("jump").onclick=function(){var t=+$("t").value+6;if(t>12)t-=12;$("t").value=t;update()};
+$("rst").onclick=function(){$("t").value=0;$("d").value=2;running=false;$("auto").textContent="▶ Órbita automática";update()};
+update();
+})();
+</script>
+</body>
+</html>
